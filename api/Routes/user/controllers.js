@@ -23,7 +23,7 @@ const plans={
   },
   premium:{
     bonus: 25,
-    duration: 48,
+    duration: 72,
   },
   ultimate:{
     bonus: 40,

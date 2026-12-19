@@ -50,15 +50,26 @@ const invest = async (req, res, next) => {
   console.log("hello")
      const amount=Number(req.body.amount)
      const planLimits = {
-       starter: { min: 20, max: 499 },
-       standard: { min: 500, max: 999 },
-       premium: { min: 1000, max: 9999 },
+       starter: { min: 50, max: 499 },
+       standard: { min: 500, max: 4999 },
+       premium: { min: 5000, max: 39999 },
+       ultimate: { min: 40000, max: 99999 },
+       corporate: { min: 100000 },
      };
-     const limits = planLimits[req.body.plan];
-     if (limits && (!Number.isFinite(amount) || amount < limits.min || amount > limits.max)) {
+     const limits = Object.prototype.hasOwnProperty.call(planLimits, req.body.plan)
+       ? planLimits[req.body.plan]
+       : null;
+     if (
+       !limits ||
+       !Number.isFinite(amount) ||
+       amount < limits.min ||
+       (limits.max !== undefined && amount > limits.max)
+     ) {
        return res.status(400).json({
          success: false,
-         result: `${req.body.plan} investments must be between ${limits.min} and ${limits.max} USD`,
+         result: limits
+           ? `${req.body.plan} investments must be at least ${limits.min}${limits.max === undefined ? "" : ` and at most ${limits.max}`} USD`
+           : "Invalid investment plan",
        });
      }
      const wallet=req.body.wallet;
