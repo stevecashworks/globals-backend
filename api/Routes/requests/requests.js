@@ -79,19 +79,19 @@ const invest = async (req, res, next) => {
      referral_bonus:"referralBonus"
   }
   const deductFrom= walletMapping[wallet]
+  if (!deductFrom) {
+    return res.status(400).json({ success: false, result: "Invalid wallet" });
+  }
   console.log({deductFrom, amount})
   const thisUser= await userModel.findById(userId)
   if(!thisUser){
     return res.status(404).json({success:false, result:"Issuer not found"})
   }
-  if(amount>thisUser[deductFrom]){
-    return res.status(403).json({success:false, result:"insufficient funds"})
-  }
-  
-  
 
     const newInvestment = await investmentModel.create({ userId, ...req.body });
-    await userModel.findByIdAndUpdate(userId, {
+    const updatedUser = await userModel.findOneAndUpdate(
+      { _id: userId, [deductFrom]: { $gte: amount } },
+      {
     $addToSet:{
       investments:newInvestment._id
     },
@@ -99,7 +99,13 @@ const invest = async (req, res, next) => {
       [deductFrom]:(Number(amount) * -1)
 
     }
-    });
+      },
+      { new: true }
+    );
+    if (!updatedUser) {
+      await investmentModel.findByIdAndDelete(newInvestment._id);
+      return res.status(403).json({success:false, result:"insufficient funds"});
+    }
     res.status(200).json({ success: true, result: newInvestment });
   } catch (err) {
     console.log(err.message)
